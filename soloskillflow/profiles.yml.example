@@ -1,0 +1,15 @@
+# Приклад підключення dbt до Postgres.
+# Скопіюй у ~/.dbt/profiles.yml (Windows: C:\Users\<you>\.dbt\profiles.yml)
+# і впиши свої значення. Сам profiles.yml лежить поза репозиторієм.
+soloskillflow:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: localhost
+      port: 5432
+      user: postgres
+      pass: "<your-postgres-password>"
+      dbname: soloskillflow
+      schema: dev
+      threads: 1
