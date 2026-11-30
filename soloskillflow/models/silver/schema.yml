@@ -208,6 +208,8 @@ models:
               arguments:
                 values: ['USD', 'EUR']
   
+# seed-файли описуємо в окремій секції seeds, а не в models
+seeds:
   - name: channel_aliases
     columns:
       - name: channel

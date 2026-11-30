@@ -4,6 +4,8 @@
 # name or the intended use of these models
 name: 'soloskillflow'
 version: '1.0.0'
+# проєкт перевірено на dbt 1.12; на іншій версії dbt зупиниться з чіткою помилкою
+require-dbt-version: [">=1.12.0", "<2.0.0"]
 
 # This setting configures which "profile" dbt uses for this project.
 profile: 'soloskillflow'
