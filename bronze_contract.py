@@ -8,6 +8,13 @@ dlt перевіряє кожне завантаження за цим конт�
 text — для «брудних» колонок, де значення в різних форматах
 ("485,80", "100%", "$9.99", "24/06/2026 10:55"). Їх зберігаємо як є,
 а розбираємо в silver (dbt), де є тести.
+
+_source_file — повний шлях файлу в бакеті, з якого прийшов рядок (lineage).
+
+Як свідомо змінити контракт (міграція), напр. додати колонку:
+1) допиши колонку в COLUMNS;
+2) один запуск з "columns": "evolve" — dlt додасть колонку в таблиці;
+3) поверни "columns": "freeze".
 """
 
 SCHEMA_CONTRACT = {"tables": "evolve", "columns": "freeze", "data_type": "freeze"}
@@ -26,6 +33,7 @@ COLUMNS = {
         "learning_goal": "text",
         "age_band": "text",
         "is_test_account": "bigint",
+        "_source_file": "text",
     },
     "events": {
         "event_id": "text",
@@ -38,6 +46,7 @@ COLUMNS = {
         "properties__lesson_id": "text",
         "properties__step": "bigint",
         "properties__trial_type": "text",
+        "_source_file": "text",
     },
     "subscriptions": {
         "subscription_id": "text",
@@ -48,6 +57,7 @@ COLUMNS = {
         "trial_status": "text",
         "cancelled_at": "timestamp",
         "converted_at": "timestamp",
+        "_source_file": "text",
     },
     "experiments": {
         "experiment_id": "text",
@@ -55,6 +65,7 @@ COLUMNS = {
         "experiment_group": "text",
         "assigned_at": "timestamp",
         "assignment_source": "text",
+        "_source_file": "text",
     },
     "marketing_spend": {
         "spend_date": "text",
@@ -63,6 +74,7 @@ COLUMNS = {
         "spend_usd": "text",  # "485,80" — кома замість крапки
         "impressions": "bigint",
         "clicks": "bigint",
+        "_source_file": "text",
     },
     # ---------- GCS ----------
     "app_errors": {
@@ -72,6 +84,7 @@ COLUMNS = {
         "screen": "text",
         "error_code": "text",
         "message": "text",
+        "_source_file": "text",
     },
     "lesson_progress": {
         "progress_id": "bigint",
@@ -80,6 +93,7 @@ COLUMNS = {
         "started_at": "timestamp",
         "completed_at": "timestamp",
         "completion_pct": "text",  # "100%"
+        "_source_file": "text",
     },
     "lessons": {
         "lesson_id": "text",
@@ -88,6 +102,7 @@ COLUMNS = {
         "level": "text",
         "duration_min": "text",  # "30" або "30 min"
         "is_active": "text",  # "yes" / "1" / "true"
+        "_source_file": "text",
     },
     "payments": {
         "payment_id": "text",
@@ -98,6 +113,7 @@ COLUMNS = {
         "currency": "text",
         "status": "text",
         "is_refund": "bigint",
+        "_source_file": "text",
     },
     "support_tickets": {
         "ticket_id": "text",
@@ -106,6 +122,7 @@ COLUMNS = {
         "category": "text",
         "severity": "text",
         "resolved_at": "timestamp",
+        "_source_file": "text",
     },
     # ---------- НБУ: лише колонки, які читає silver ----------
     "nbu_rates": {

@@ -7,7 +7,8 @@ import json
 from datetime import date, datetime
 
 import dlt
-from dlt.sources.filesystem import filesystem, read_csv
+import pandas as pd
+from dlt.sources.filesystem import filesystem
 from dlt.sources.helpers import requests  # як requests, але з повторами при збоях
 
 from bronze_contract import NBU_SCHEMA_CONTRACT, SCHEMA_CONTRACT, column_hints
@@ -40,13 +41,28 @@ SOURCES = {
 NBU_URL = "https://bank.gov.ua/NBU_Exchange/exchange_site"
 
 @dlt.transformer(standalone=True)
+def read_csv_rows(items, chunksize=10_000):
+    """Читає csv пачками по chunksize рядків (pandas, як вбудований read_csv у dlt).
+
+    До кожного рядка додає _source_file — з якого файлу він прийшов.
+    """
+    for file_obj in items:
+        with file_obj.open(mode="rb") as f:
+            for df in pd.read_csv(f, chunksize=chunksize):
+                df["_source_file"] = file_obj["file_url"]
+                yield df.to_dict(orient="records")
+
+
+@dlt.transformer(standalone=True)
 def read_jsonl_blocks(items, chunksize=10_000, block_mb=2):
     """Читає jsonl потоково: блоками по block_mb МБ, віддає рядки пачками по chunksize.
 
     Пам'ять залежить від розміру блока, а не від розміру файлу.
+    До кожного рядка додає _source_file — з якого файлу він прийшов.
     """
     block_size = block_mb * 1024 * 1024
     for file_obj in items:
+        source_file = file_obj["file_url"]
         with file_obj.open(mode="rb", block_size=block_size) as f:
             rows = []
             tail = b""  # неповний рядок з кінця попереднього блока
@@ -55,12 +71,13 @@ def read_jsonl_blocks(items, chunksize=10_000, block_mb=2):
                 tail = lines.pop()
                 for line in lines:
                     if line.strip():
-                        rows.append(json.loads(line))
+                        # ** копіює всі поля рядка, далі дописуємо ще одне
+                        rows.append({**json.loads(line), "_source_file": source_file})
                         if len(rows) >= chunksize:
                             yield rows
                             rows = []
             if tail.strip():
-                rows.append(json.loads(tail))
+                rows.append({**json.loads(tail), "_source_file": source_file})
             if rows:
                 yield rows
 
@@ -70,7 +87,7 @@ def bucket_resources(bucket_url, tables):
     resources = []
     for table, fmt in tables.items():
         files = filesystem(bucket_url=bucket_url, file_glob=f"table={table}/**/*.{fmt}")
-        reader = read_csv() if fmt == "csv" else read_jsonl_blocks()
+        reader = read_csv_rows() if fmt == "csv" else read_jsonl_blocks()
         resource = (files | reader).with_name(table)
         # явні типи колонок і правила, що робити, коли дані їм не відповідають
         resource.apply_hints(columns=column_hints(table), schema_contract=SCHEMA_CONTRACT)
