@@ -4,6 +4,8 @@
 # name or the intended use of these models
 name: 'soloskillflow'
 version: '1.0.0'
+# проєкт перевірено на dbt 1.12; на іншій версії dbt зупиниться з чіткою помилкою
+require-dbt-version: [">=1.12.0", "<2.0.0"]
 
 # This setting configures which "profile" dbt uses for this project.
 profile: 'soloskillflow'
@@ -22,6 +24,9 @@ clean-targets:         # directories to be removed by `dbt clean`
   - "target"
   - "dbt_packages"
 
+# права на читання схем для BI: виконується наприкінці кожного запуску dbt
+on-run-end:
+  - "GRANT USAGE ON SCHEMA marts TO superset_reader"
 
 # Configuring models
 # Full documentation: https://docs.getdbt.com/docs/configuring-models
@@ -37,6 +42,24 @@ models:
     gold:
       +schema: gold
       +materialized: table
+    intermediate:
+      +schema: intermediate
+      +materialized: view
+    marts:
+      +schema: marts
+      +materialized: table
+      +contract:
+        enforced: true
       +grants:
         select: ['superset_reader']
-    
+seeds:
+  soloskillflow:
+    +schema: silver   # довідники лежать поруч з очищеними даними
+vars:
+  reporting_tz: 'Europe/Kyiv'   # бізнес-часовий пояс: межі днів і тижнів, дата курсу НБУ
+  event_time_tolerance_hours: 3   # допуск на відомий зсув часу подій (~2% подій мають −3h)
+  ab_z_primary: 1.96      # 95% CI для primary-метрики
+  ab_z_corrected: 2.64    # Бонферроні: 5% / 6 інших метрик → 99.17% CI
+  dim_date_start: '2026-01-01'   # календар: перший день (включно)
+  dim_date_end: '2027-01-01'     # календар: межа (не включно)
+  main_experiment_id: 'EXP_2026_06_ONBOARDING_PLAN'   # експеримент, групу якого показує дашборд

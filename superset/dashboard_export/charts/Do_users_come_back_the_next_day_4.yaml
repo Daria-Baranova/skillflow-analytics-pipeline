@@ -38,19 +38,20 @@ params:
     operator: TEMPORAL_RANGE
     subject: signup_week
   header_font_size: 0.4
-  subtitle: "% returned on day 1 \xB7 edtech benchmark 25\u201340%"
+  subtitle: "% returned on day 1 \xB7 target 25%+"
   subtitle_font_size: 0.15
   show_metric_name: false
+  metric_name_font_size: 0.15
   y_axis_format: ',.1f'
   time_format: smart_date
   force_timestamp_formatting: false
   conditional_formatting:
-  - column: d1_retention
-    colorScheme: colorError
+  - colorScheme: colorError
+    column: d1_retention
     operator: <
     targetValue: 25
-  - column: d1_retention
-    colorScheme: colorSuccess
+  - colorScheme: colorSuccess
+    column: d1_retention
     operator: "\u2265"
     targetValue: 25
   extra_form_data: {}
@@ -74,14 +75,14 @@ query_context: "{\"datasource\":{\"id\":7,\"type\":\"table\"},\"force\":false,\"
   :4,\"matrixify_cell_title_template\":\"\",\"metric\":\"d1_retention\",\"adhoc_filters\"\
   :[{\"clause\":\"WHERE\",\"comparator\":\"No filter\",\"expressionType\":\"SIMPLE\"\
   ,\"operator\":\"TEMPORAL_RANGE\",\"subject\":\"signup_week\"}],\"header_font_size\"\
-  :0.4,\"subtitle\":\"% returned on day 1 \xB7 edtech benchmark 25\u201340%\",\"subtitle_font_size\"\
-  :0.15,\"show_metric_name\":false,\"y_axis_format\":\",.1f\",\"time_format\":\"smart_date\"\
-  ,\"force_timestamp_formatting\":false,\"conditional_formatting\":[{\"column\":\"\
-  d1_retention\",\"colorScheme\":\"colorError\",\"operator\":\"<\",\"targetValue\"\
-  :25},{\"column\":\"d1_retention\",\"colorScheme\":\"colorSuccess\",\"operator\"\
-  :\"\u2265\",\"targetValue\":25}],\"extra_form_data\":{},\"dashboards\":[1],\"force\"\
-  :false,\"result_format\":\"json\",\"result_type\":\"full\"},\"result_format\":\"\
-  json\",\"result_type\":\"full\"}"
+  :0.4,\"subtitle\":\"% returned on day 1 \xB7 target 25%+\",\"subtitle_font_size\"\
+  :0.15,\"show_metric_name\":false,\"metric_name_font_size\":0.15,\"y_axis_format\"\
+  :\",.1f\",\"time_format\":\"smart_date\",\"force_timestamp_formatting\":false,\"\
+  conditional_formatting\":[{\"colorScheme\":\"colorError\",\"column\":\"d1_retention\"\
+  ,\"operator\":\"<\",\"targetValue\":25},{\"colorScheme\":\"colorSuccess\",\"column\"\
+  :\"d1_retention\",\"operator\":\"\u2265\",\"targetValue\":25}],\"extra_form_data\"\
+  :{},\"dashboards\":[1],\"force\":false,\"result_format\":\"json\",\"result_type\"\
+  :\"full\"},\"result_format\":\"json\",\"result_type\":\"full\"}"
 cache_timeout: null
 uuid: a224ba80-7811-4e87-bf0e-3ae1bc503ec9
 version: 1.0.0

@@ -1,6 +1,8 @@
 # SkillFlow — Product Analytics Pipeline
 
-End-to-end analytics project for **SkillFlow**, a subscription e-learning app: raw data from **AWS S3**, **Google Cloud Storage** and the **National Bank of Ukraine API** is ingested with **dlt**, modelled with **dbt** in a **bronze → silver → gold** architecture on **PostgreSQL**, tested, documented, and visualised in an **Apache Superset** dashboard that explains itself.
+[![CI](https://github.com/Daria-Baranova/skillflow-analytics-pipeline/actions/workflows/ci.yml/badge.svg)](https://github.com/Daria-Baranova/skillflow-analytics-pipeline/actions/workflows/ci.yml)
+
+End-to-end analytics project for **SkillFlow**, a subscription e-learning app. **dlt** ingests raw data from **AWS S3**, **Google Cloud Storage** and the **National Bank of Ukraine API**. **dbt** models it on **PostgreSQL** in layers: bronze → silver → gold (star schema) → marts. The data is tested, documented and shown in a self-explaining **Apache Superset** dashboard.
 
 ## Business questions
 - Where do new users come from and what do they cost? (**Acquisition**)
@@ -16,48 +18,65 @@ flowchart LR
     S3[(AWS S3<br/>users, events,<br/>subscriptions,<br/>experiments,<br/>marketing_spend)] --> DLT
     GCS[(Google Cloud Storage<br/>payments, lessons,<br/>lesson_progress,<br/>app_errors,<br/>support_tickets)] --> DLT
     NBU[(NBU API<br/>USD/EUR rates)] --> DLT
-    DLT[dlt ingestion] --> BRONZE[bronze<br/>raw tables]
-    BRONZE -->|dbt| SILVER[silver<br/>11 staging views<br/>cleaned & deduplicated]
-    SILVER -->|dbt| GOLD[gold<br/>13 fact & dim tables]
-    GOLD --> SS[Apache Superset<br/>7-tab dashboard]
+    DLT[dlt ingestion<br/>schema contract<br/>+ lineage column] --> BRONZE[bronze<br/>11 raw tables]
+    BRONZE -->|dbt| SILVER[silver<br/>11 staging views<br/>+ 4 seeds]
+    SILVER -->|dbt| GOLD[gold<br/>star schema<br/>6 dims + 6 facts]
+    SILVER -->|dbt| INT[intermediate<br/>first product steps]
+    GOLD -->|dbt| MARTS[marts<br/>11 BI tables<br/>enforced contracts]
+    INT --> MARTS
+    MARTS -->|read-only role| SS[Apache Superset<br/>7-tab dashboard]
     subgraph PostgreSQL
         BRONZE
         SILVER
         GOLD
+        INT
+        MARTS
     end
-    
 ```
 
 ## Tech stack
 | Layer | Tool |
 |---|---|
-| Ingestion | **dlt** (filesystem source for S3/GCS, REST API for NBU) |
+| Ingestion | **dlt 1.30**: filesystem source for S3/GCS (streaming CSV/JSONL readers); NBU rates through dlt's `requests` helper (automatic retries), loaded incrementally with `merge` |
 | Storage / warehouse | **PostgreSQL 18** |
 | Transformation | **dbt-core 1.12** + dbt-postgres, **dbt_utils** |
-| Data quality | **63 dbt tests** (unique, not_null, accepted_values, relationships, expression_is_true, accepted_range) |
-| BI | **Apache Superset 6.1** in Docker, read-only DB user, dashboard exported as code |
-| Version control | Git |
+| Data quality | **147 dbt data tests** (incl. source and 5 singular tests), **1 unit test**, source freshness, model contracts |
+| CI | **GitHub Actions**: installs pinned dependencies, imports the Python modules, parses the dbt project |
+| BI | **Apache Superset 6.1** in Docker, read-only DB role, dashboard exported as code |
 
 ## Data layers
 | Layer | Schema | Built by | Contents |
 |---|---|---|---|
-| **Bronze** | `bronze` | dlt | 11 raw tables, 1:1 with source files (CSV, JSONL) and API |
-| **Silver** | `silver` | dbt (views) | `stg_*` models: deduplication, type casting, normalised categories, timezone fixes |
-| **Gold** | `gold` | dbt (tables) | `dim_users`, `fct_payments` (USD via daily NBU rates), `fct_subscriptions`, `fct_user_activity`, `fct_funnel`, `fct_funnel_steps` (strict funnel), `fct_retention`, `fct_retention_curve`, `fct_mrr_daily`, `fct_user_revenue`, `fct_marketing`, `fct_experiment`, `fct_experiment_results` |
+| **Bronze** | `bronze` | dlt | 11 raw tables, 1:1 with the source files (CSV, JSONL) and the API. Explicit column types + schema contract; `_source_file` column = which file each row came from |
+| **Silver** | `silver` | dbt (views) | 11 `stg_*` models + 4 seeds (alias dictionaries, channels, plans): deduplication, type casting, normalised categories, timezone fixes. Bad values are **flagged**, not silently dropped |
+| **Gold** | `gold` | dbt (tables) | Star schema. Dimensions: `dim_users`, `dim_date`, `dim_plans`, `dim_channels`, `dim_countries`, `dim_experiment_assignments`. Facts (keys + measures only): `fct_payments` (USD via daily NBU rates), `fct_subscriptions`, `fct_user_activity`, `fct_marketing_spend`, `fct_app_errors`, `fct_support_tickets` |
+| **Intermediate** | `intermediate` | dbt (view) | `int_user_first_steps`: first time each user reached each product step |
+| **Marts** | `marts` | dbt (tables) | 11 wide tables for the dashboard (users, funnel, activity, retention, subscriptions, payments, MRR, acquisition, experiment). Enforced contracts; test accounts are excluded **only here**, by one macro (`is_real_user`) |
 
-## Data quality
-Source data was profiled table by table before modelling. Highlights:
-- **~3,500 duplicate rows** removed (payments, users, subscriptions, events, experiments)
-- amounts in **3 currencies and 4 formats** (`$9.99`, `416,25 UAH`, `3 332,92 UAH`, `9.25 EUR`) parsed and converted to USD with **daily NBU rates**
-- **timezone bug**: part of `signup_at` stored as UTC text → parsed explicitly; duplicated events shifted by 3h → correct copy kept
-- 11 spellings of the same subscription status, mixed-case categories, ISO country codes → normalised
-- impossible values (completion > 100%, completion before start, negative spend, events before signup) → fixed or nulled
-- known orphans (deleted users, missing lessons) kept and monitored with `warn`-level tests
+## Data quality & engineering practices
+Every source table was profiled before modelling. Highlights:
+- **~3,500 duplicate rows** removed (payments, users, subscriptions, events, experiments).
+- Amounts in **3 currencies and several text formats** (`$9.99`, `416,25 UAH`, `3 332,92 UAH`, `-9.25 EUR`) parsed by one macro and converted to USD with **daily NBU rates**.
+- **Timezone bug:** `signup_at` comes in 3 text formats, all UTC, and is parsed explicitly. Duplicated events shifted by −3h: the correct copy is kept.
+- 11 spellings of one subscription status, mixed-case categories and country/channel aliases are normalised through seed dictionaries.
+- Impossible values (completion > 100%, completion before start, negative spend, lesson completed before signup) are fixed or set to NULL **and flagged**.
+- Known orphans (deleted users, missing lessons) are kept and watched by `warn`-level tests.
+
+How the pipeline protects itself:
+- **Ingestion contract.** dlt has explicit column types and a schema contract (`columns: freeze`, `data_type: freeze`). A new column or a wrong type stops the load before anything is written. The contract has a documented migration procedure (`bronze_contract.py`).
+- **Lineage.** Every bronze row has `_source_file`, the full path of the file it came from.
+- **Source checks.** `not_null` tests on bronze keys, unique (currency, date) for NBU rates, and `dbt source freshness`: warning after 3 days without new rates, error after 7.
+- **Singular tests on business logic:** the funnel never grows, there is no sample ratio mismatch in the A/B test (χ²), the acquisition mart reconciles signups and spend with their sources, `mart_users` is complete, refunds are consistent.
+- **Test-first (TDD).** The `parse_amount` macro was extended test-first. A dbt unit test for the thousands separator (`'1,234.56'`) was written first and failed (`invalid input syntax for type numeric`). Then the macro was fixed and the test passed.
+- **Contracts on marts.** Column names and types of every BI table are enforced, so the dashboard cannot break silently.
+- **Reproducibility.** Pinned `requirements.txt`, `require-dbt-version`, example configs for secrets and the dbt profile, and CI on every push and pull request.
 
 Full report: [`soloskillflow/docs/data_quality.md`](soloskillflow/docs/data_quality.md)
 
 ## Dashboard
-7 tabs, each answering one business question. Every chart title is a question, every tab has a "how to read" note, colours follow benchmarks (🟢 at/above, 🔴 below), and a **Glossary** tab defines every metric.
+7 tabs, each answering one business question. Every chart title is a question, and every tab has a "how to read" note. KPI colours compare each value with a target (🟢 target met, 🔴 not met). A **Glossary** tab defines every metric.
+
+> **About targets.** Thresholds such as D1 retention ≥ 25%, activation ≥ 20%, stickiness ≥ 10% and refunds < 5% are working targets chosen for this case study, not sourced industry benchmarks. Published app benchmarks differ a lot by source, sample and retention definition.
 
 | Overview | Funnel |
 |---|---|
@@ -66,53 +85,73 @@ Full report: [`soloskillflow/docs/data_quality.md`](soloskillflow/docs/data_qual
 | ![Retention](docs/images/retention.png) | ![Experiment](docs/images/experiment.png) |
 
 ## Key findings
-1. **The paywall is the biggest leak**: only **16%** of users who see it start a trial — 26k users lost at one step, equally in every channel.
-2. **First experience does not hook users**: activation **14%**, D1 retention **7.5%** (edtech benchmark 25–40%); median time to first lesson **~4 days**.
-3. **A small loyal core exists**: retention curve flattens at **~3%** from day 2 — a shelf, not a drop to zero.
-4. **Users who try, pay**: Trial → Paid **52%**, refund rate **2.9%** — monetisation works once value is seen.
-5. **Unit economics are negative**: ARPU **$1.5** vs CAC per signup **$16–29**; CAC per paying customer **$299** vs ~$9/month revenue. Paid Social is the cheapest paid channel, Email/Referral ~2× more expensive.
-6. **A/B test — do not roll out as is**: the new onboarding lifts trial starts **+7%** (95% CI excludes 0), but all 3 guardrails got significantly worse (app errors **+29%**, support tickets **+16%**).
+Window: signups from Jun 1 to Jul 1 2026, **39,941 real users** (test accounts excluded).
+
+1. **The paywall is the biggest leak.** Only **15.6%** of users who see the paywall start a trial, so **26k users** are lost at one step. The rate is similar in every channel (14.8–16.1%), so this is a product problem, not a traffic problem.
+2. **The first experience does not hook users.** Activation (first completed lesson) is **14%**. D1 retention is **7.5%**: about 1 in 13 new users comes back the next day. The median time to the first completed lesson is **~4 days** (102 h).
+3. **A small loyal core exists.** The retention curve flattens at **~3%** from day 2 to day 20: a shelf, not a drop to zero.
+4. **Users who try, pay.** Trial → Paid is **52%** and the refund rate is **2.9%**, so monetisation works once users see value.
+5. **Unit economics are negative.** ARPU is **$1.51** vs CAC per signup **$15.19** (paid channels $16–29). CAC per paying customer is **$299** vs MRR per subscription of about **$8.85**, so payback would take **~3 years** even with zero churn. Paid Social is the cheapest channel ($16 per signup); Email and Referral cost ~1.8× more ($28–29).
+6. **A/B test: do not roll out as is.** The new onboarding lifts trial starts by **+6.9%** relative (11.93% → 12.76%, 95% CI +0.18…+1.47 pp). Activation, D1 return and payments show **no significant difference** (Bonferroni-corrected 99.17% CI). All **3 guardrails got worse**: app errors **+28.6%**, support tickets **+16.2%**, onboarding completion **−1.1%** (borderline). The groups are balanced (no SRM: 19,927 vs 19,954). Next step: fix the errors in the new flow and re-test.
 
 ## How to run
 ```bash
-# 1. Install
-pip install "dlt[postgres,s3,gs]" pandas tqdm dbt-postgres
+# 1. Python environment with pinned versions
+python -m venv .venv
+.venv\Scripts\activate            # Linux/macOS: source .venv/bin/activate
+pip install -r requirements.txt
 
-# 2. Credentials: create .dlt/secrets.toml (not in Git) with Postgres, AWS and GCP service-account credentials
+# 2. Configuration (real files with secrets are git-ignored)
+#    .dlt/config.toml              → bucket addresses and NBU settings (no secrets)
+#    .dlt/secrets.toml.example     → copy to .dlt/secrets.toml, fill Postgres, AWS and GCP keys
+#    soloskillflow/profiles.yml.example → copy to ~/.dbt/profiles.yml, fill the Postgres password
 
-# 3. Ingest to bronze
-python ingest_s3.py
-python ingest_gcs.py
-python ingest_nbu.py
+# 3. Postgres: create the read-only role used by dbt grants and Superset
+#    CREATE ROLE superset_reader LOGIN PASSWORD '<password>';
 
-# 4. Build, test and document silver + gold
+# 4. Ingest to bronze (S3 + GCS full refresh, NBU rates incremental)
+python ingest.py
+
+# 5. Build, test and document all dbt layers
 cd soloskillflow
 dbt deps
+dbt source freshness
 dbt build
 dbt docs generate && dbt docs serve
 
-# 5. Dashboard: run Apache Superset 6.1 in Docker, connect a read-only Postgres user,
+# 6. Dashboard: run Apache Superset 6.1 in Docker, connect Postgres as superset_reader,
 #    then Dashboards → Import → superset/dashboard_export (zipped)
 ```
 
+**Using your own buckets.** Put the files under `<base path>/table=<table>/dt=<YYYY-MM-DD>/<table>.<csv|jsonl>`, for example `s3://<bucket>/raw/source=skillflow/table=users/dt=2026-09-22/users.csv`. Set `<base path>` for S3 and GCS in `.dlt/config.toml`. Formats: `events` and `payments` are JSONL, all other tables are CSV.
+
 ## Project structure
 ```
-├── ingest_s3.py / ingest_gcs.py / ingest_nbu.py   # dlt pipelines → bronze
-├── soloskillflow/                                  # dbt project
-│   ├── models/silver/                              # staging models + source & tests
-│   ├── models/gold/                                # facts, dims, metrics models + tests
-│   ├── macros/generate_schema_name.sql             # exact schema names (silver / gold)
-│   └── docs/data_quality.md                        # profiling report
-├── superset/dashboard_export/                      # dashboard as code (YAML)
-└── docs/images/                                    # dashboard screenshots
+├── ingest.py                    # dlt: S3 + GCS buckets and NBU rates → bronze
+├── bronze_contract.py           # bronze column types + schema contract
+├── requirements.txt             # pinned Python dependencies
+├── .dlt/                        # config.toml (no secrets) + secrets.toml.example
+├── .github/workflows/ci.yml     # CI: install, import, dbt parse
+├── soloskillflow/               # dbt project
+│   ├── models/silver/           # sources (tests, freshness), stg_* models, unit test
+│   ├── models/gold/             # star schema: dims + facts
+│   ├── models/intermediate/     # int_user_first_steps
+│   ├── models/marts/            # BI marts with contracts + exposure
+│   ├── seeds/                   # alias dictionaries, channels, plans
+│   ├── macros/                  # parse_amount, alias_key, local_time, is_real_user, schema names
+│   ├── tests/                   # singular tests (funnel, SRM, reconciliation, refunds)
+│   └── docs/data_quality.md     # profiling report
+├── superset/dashboard_export/   # dashboard as code (YAML)
+└── docs/images/                 # dashboard screenshots
 ```
 
 ## Limitations & next steps
-- Data window: signups Jun 1 – Jul 1 2026, activity tracked up to day 21 after signup → D30 retention not measurable (D14 used).
-- Ingestion is a full refresh (`replace`) — idempotent but reloads everything; next step: incremental loading by `dt` partition with `merge` + primary keys, and `incremental` dbt models.
-- Orchestration (Airflow / Dagster) and CI for `dbt build` on every commit.
+- Data window: signups from Jun 1 to Jul 1 2026. Activity is tracked up to day 21 after signup, so D30 retention cannot be measured (D14 is used instead).
+- Bucket tables are fully reloaded on each run (`replace`). This is idempotent and fine at this size. NBU rates are already incremental (`merge`). Next step: load buckets incrementally by `dt` partition and use incremental dbt models.
+- CI checks that the code and the dbt project build; a full `dbt build` in CI would need a test database with sample data.
+- No orchestration yet (Airflow / Dagster).
 
 ## Security
-- Secrets live only in `.dlt/secrets.toml` and `~/.dbt/profiles.yml`, both outside Git.
-- Superset connects with a **read-only** `superset_reader` role limited to the `gold` schema (granted by dbt `grants`).
-- Superset runs locally with default dev settings — not intended for public exposure.
+- Secrets live only in `.dlt/secrets.toml` and `~/.dbt/profiles.yml`, both outside Git. The repository has `*.example` templates only.
+- Superset connects with the read-only `superset_reader` role. It has `SELECT` on the `marts` tables (dbt `grants`) and `USAGE` on the `marts` schema (dbt `on-run-end` hook), and no access to bronze, silver or gold.
+- Superset runs locally with default dev settings and is not intended for public exposure.

@@ -1,0 +1,36 @@
+# CI: швидка автоматична перевірка кожного push і Pull Request на GitHub.
+# Перевіряє, що залежності встановлюються, Python-код імпортується,
+# а проєкт dbt розбирається без помилок (SQL, YAML, ref/source, версія dbt).
+# База даних і ключі до бакетів не потрібні: dbt parse не підключається до Postgres.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install pinned dependencies
+        run: pip install -r requirements.txt
+
+      - name: Python modules import
+        run: python -c "import bronze_contract, ingest"
+
+      - name: dbt packages and project parse
+        working-directory: soloskillflow
+        run: |
+          cp profiles.yml.example profiles.yml
+          dbt deps
+          dbt parse --profiles-dir .

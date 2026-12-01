@@ -449,14 +449,15 @@ position:
       code: "\n## SkillFlow \u2014 product health at a glance\n**Period:** signups\
         \ Jun 1 \u2013 Jul 1 2026, activity until Jul 22 2026 \xB7 test accounts excluded\n\
         \n**How to read:** each card answers one business question. \U0001F7E2 green\
-        \ = at or above benchmark \xB7 \U0001F534 red = below benchmark \xB7 no colour\
-        \ = no benchmark. Details are on the next tabs.\n\n**Key takeaway:** users\
-        \ rarely start a trial after the paywall (16%) and only 7.5% return on day\
-        \ 1 \u2014 the first-session experience is the main problem.\n\n**Filters**\
-        \ (left panel): Channel and Experiment group apply to user-level charts only;\
-        \ cohort, MRR, retention and experiment summaries are pre-aggregated and show\
-        \ totals."
-      height: 25
+        \ = target met \xB7 \U0001F534 red = target not met \xB7 no colour = no target.\
+        \ Targets are working thresholds for this case study (see Glossary). Details\
+        \ are on the next tabs.\n\n**Key takeaway:** users rarely start a trial after\
+        \ the paywall (16%) and only 7.5% return on day 1 \u2014 the first-session\
+        \ experience is the main problem.\n\n**Filters** (left panel): Channel and\
+        \ Experiment group apply to user-level charts only; cohort, MRR, retention\
+        \ and experiment summaries are pre-aggregated and show totals. **Check the\
+        \ filter badge** on a chart: if filters are applied, its numbers change."
+      height: 36
       width: 12
     parents:
     - ROOT_ID
@@ -470,17 +471,22 @@ position:
     id: MARKDOWN-Mz7udBP7l_IYSZIzNbfX8
     meta:
       code: "### Should we roll out the new onboarding (group B)?\r\n\r\n**Experiment:**\
-        \ EXP_2026_06_ONBOARDING_PLAN \xB7 A = current onboarding, B = new \xB7 ~20k\
-        \ users per group \xB7 June 2026.\r\n\r\n**How to read:** \U0001F7E2 B significantly\
-        \ better \xB7 \U0001F534 B significantly worse \xB7 \u26AA no significant\
-        \ difference. *CI* = 95% confidence interval of the difference in percentage\
-        \ points: if it does not cross 0, the effect is real.\r\n\r\n**Decision: \u274C\
-        \ do not roll out as is.** B increases trial starts (+7%) and payments (+10%),\
-        \ but all three guardrails got significantly worse: app errors +29%, support\
-        \ tickets +16%, onboarding completion \u22121.1%. Errors grew on **all** screens\
-        \ \u2192 likely a technical bug in the B build. Fix the bug, review onboarding/account\
+        \ EXP_2026_06_ONBOARDING_PLAN \xB7 A = current onboarding, B = new \xB7 19,927\
+        \ vs 19,954 participants \xB7 June 2026.\r\n\r\n**Data checks:** \u2705 sample\
+        \ ratio 50/50 (no SRM) \xB7 60 users with conflicting group assignments and\
+        \ test accounts excluded \xB7 outcomes counted only after assignment.\r\n\r\
+        \n**How to read:** \U0001F7E2 B significantly better \xB7 \U0001F534 B significantly\
+        \ worse \xB7 \u26AA no significant difference. *CI* = confidence interval\
+        \ of the difference in percentage points; if it does not cross 0, the effect\
+        \ is real. Primary metric: 95% CI (z 1.96). Other 6 metrics: Bonferroni-corrected\
+        \ 99.17% CI (z 2.64) to avoid false wins.\r\n\r\n**Decision: \u274C do not\
+        \ roll out as is.** B lifts trial starts (**+6.9%**, primary), but the payment\
+        \ lift is **not significant** after correction, and all three guardrails got\
+        \ significantly worse: app errors **+29%**, support tickets **+16%**, onboarding\
+        \ completion **\u22121.1%** (borderline). Errors grew on **all** screens \u2192\
+        \ likely a technical bug in the B build. Fix the bug, review onboarding/account\
         \ tickets, then re-run the test."
-      height: 26
+      height: 29
       width: 12
     parents:
     - ROOT_ID
@@ -493,18 +499,18 @@ position:
     children: []
     id: MARKDOWN-Nf0jn-NKkMsG96cczailZ
     meta:
-      code: "### Does the product become a habit?\r\n\r\n**Do users keep coming back?**\
+      code: "### Does the product become a habit?\n\n**Do users keep coming back?**\
         \ \u2014 % of users active on day N after signup. Drop to 7.5% on day 1, then\
-        \ a flat **~3% shelf**: a small loyal core exists.\r\n\r\n**Are newer cohorts\
+        \ a flat **~3% shelf**: a small loyal core exists.\n\n**Are newer cohorts\
         \ retained better?** \u2014 all June cohorts look the same: no product improvement\
-        \ during the month. \U0001F534 D1 below 25% benchmark.\r\n\r\n**Who is active\
+        \ during the month. \U0001F534 D1 below the 25% target.\n\n**Who is active\
         \ every day?** \u2014 most daily activity comes from **new signups**, not\
-        \ returning users: DAU is driven by marketing, not by habit.\r\n\r\n**How\
-        \ sticky is the product?** \u2014 4.8%: an average user is active less than\
-        \ 1.5 days a month.\r\n\r\n*Data limits: activity is tracked up to day 21\
-        \ after signup; no signups after Jul 1, so July is excluded from DAU and stickiness.*\
-        \ *Cohort of Jun 29 covers only 3 days of signups.*"
-      height: 32
+        \ returning users: DAU is driven by marketing, not by habit.\n\n**How sticky\
+        \ is the product?** \u2014 4.8%: an average user is active less than 1.5 days\
+        \ a month.\n\n*Data limits: activity is tracked up to day 21 after signup;\
+        \ no signups after Jul 1, so July is excluded from DAU and stickiness.* *Cohort\
+        \ of Jun 29 covers only 3 days of signups.*"
+      height: 39
       width: 12
     parents:
     - ROOT_ID
@@ -517,61 +523,61 @@ position:
     children: []
     id: MARKDOWN-TohD8z72b7Q30hFF1jMxx
     meta:
-      code: "## Glossary \u2014 what every metric means\r\n\r\nAll metrics: test accounts\
+      code: "## Glossary \u2014 what every metric means\n\nAll metrics: test accounts\
         \ excluded \xB7 amounts in USD (UAH/EUR converted with daily NBU rates) \xB7\
-        \ signups Jun 1 \u2013 Jul 1 2026.\r\n\r\n### Acquisition \u2014 do people\
-        \ come, and at what cost?\r\n| Metric | Formula | Answers the question | Benchmark\
-        \ |\r\n|---|---|---|---|\r\n| **Signups** | count of new users | How many\
-        \ people did we attract? Volume alone is a vanity metric \u2014 read with\
-        \ CAC and activation | \u2014 |\r\n| **CAC per signup** | marketing spend\
-        \ \xF7 signups | How much does one new user cost? | \u2014 |\r\n| **CAC per\
+        \ signups Jun 1 \u2013 Jul 1 2026.\n\n**Targets** are working thresholds chosen\
+        \ for this case study, not sourced industry benchmarks: published app benchmarks\
+        \ vary a lot by source, sample and metric definition.\n\n### Acquisition \u2014\
+        \ do people come, and at what cost?\n| Metric | Formula | Answers the question\
+        \ | Target |\n|---|---|---|---|\n| **Signups** | count of new users | How\
+        \ many people did we attract? Volume alone is a vanity metric \u2014 read\
+        \ with CAC and activation | \u2014 |\n| **CAC per signup** | marketing spend\
+        \ \xF7 signups | How much does one new user cost? | \u2014 |\n| **CAC per\
         \ paying customer** | marketing spend \xF7 paying customers | How much does\
         \ one paying customer cost? Budget decisions by channel | \u2264 1 year of\
-        \ revenue (~$100); LTV : CAC \u2265 3 : 1 |\r\n\r\n### Activation \u2014 did\
-        \ the user get value?\r\n| Metric | Formula | Answers the question | Benchmark\
-        \ |\r\n|---|---|---|---|\r\n| **Activation Rate** | users with 1st completed\
-        \ lesson \xF7 signups | Did the user reach the aha-moment? Strongest early\
-        \ (leading) signal of retention | 20\u201340% (edtech) |\r\n| **Time to First\
-        \ Value** | median hours from signup to 1st completed lesson | How fast do\
-        \ users see value? Longer = more drop-off before value | < 48 h |\r\n| **Funnel**\
-        \ | users on each step, strict (all previous steps reached); % = from previous\
-        \ step | Where exactly do we lose users? Fix the biggest leak first | \u2014\
-        \ |\r\n\r\n### Engagement & Retention \u2014 does it become a habit?\r\n|\
-        \ Metric | Formula | Answers the question | Benchmark |\r\n|---|---|---|---|\r\
-        \n| **DAU / MAU** | unique active users per day / per month | How big is the\
-        \ living audience? | \u2014 |\r\n| **Stickiness** | average DAU \xF7 MAU |\
-        \ How many days a month is the product used? | 10\u201320% typical, 20%+ good\
-        \ |\r\n| **D1 / D7 / D14 retention** | active on day N after signup \xF7 users\
-        \ who reached day N | Do users come back? D1 = first experience, D7 = habit\
-        \ forming | D1 25\u201340% (edtech) |\r\n| **Retention curve** | retention\
+        \ revenue (~$100); LTV : CAC \u2265 3 : 1 |\n\n### Activation \u2014 did the\
+        \ user get value?\n| Metric | Formula | Answers the question | Target |\n\
+        |---|---|---|---|\n| **Activation Rate** | users with 1st completed lesson\
+        \ \xF7 signups | Did the user reach the aha-moment? Strongest early (leading)\
+        \ signal of retention | \u2265 20% |\n| **Time to First Value** | median hours\
+        \ from signup to 1st completed lesson | How fast do users see value? Longer\
+        \ = more drop-off before value | \u2264 48 h |\n| **Funnel** | users on each\
+        \ step, strict (all previous steps reached); % = from previous step | Where\
+        \ exactly do we lose users? Fix the biggest leak first | \u2014 |\n\n### Engagement\
+        \ & Retention \u2014 does it become a habit?\n| Metric | Formula | Answers\
+        \ the question | Target |\n|---|---|---|---|\n| **DAU / MAU** | unique active\
+        \ users per day / per month | How big is the living audience? | \u2014 |\n\
+        | **Stickiness** | average DAU \xF7 MAU | How many days a month is the product\
+        \ used? | \u2265 10% |\n| **D1 / D7 / D14 retention** | active on day N after\
+        \ signup \xF7 users who reached day N | Do users come back? D1 = first experience,\
+        \ D7 = habit forming | D1 \u2265 25% |\n| **Retention curve** | retention\
         \ by day N | A flat \"shelf\" = loyal core exists (sign of product-market\
-        \ fit) | flattening curve |\r\n\r\n### Conversion & Revenue \u2014 do users\
-        \ pay, and is it enough?\r\n| Metric | Formula | Answers the question | Benchmark\
-        \ |\r\n|---|---|---|---|\r\n| **Trial \u2192 Paid** | converted \xF7 finished\
-        \ trials (active trials excluded) | Do users see enough value in 7 days to\
-        \ pay? | 40\u201360% (card-required trial) |\r\n| **MRR** | sum of monthly\
-        \ value of active subscriptions (annual \xF7 12, quarterly \xF7 3) | Is recurring\
-        \ revenue growing? Main health metric of a subscription business | growing\
-        \ |\r\n| **ARPU** | net revenue \xF7 all users | How much does an average\
-        \ user bring? Compare with CAC per signup | > CAC per signup |\r\n| **ARPPU**\
-        \ | net revenue \xF7 paying users | How much does a payer bring? Pricing decisions\
-        \ | \u2014 |\r\n| **Paying share** | paying users \xF7 all users (= ARPU \xF7\
-        \ ARPPU) | How many users ever pay? | \u2014 |\r\n| **Refund rate** | refunds\
-        \ \xF7 successful payments | Does the paywall promise more than the product\
-        \ gives? | < 5% |\r\n\r\n### Experiment \u2014 did the change really work?\r\
-        \n| Term | Meaning |\r\n|---|---|\r\n| **Primary metric** | the one metric\
-        \ the change was made for; chosen *before* the test |\r\n| **Secondary metrics**\
-        \ | supporting metrics that explain the result |\r\n| **Guardrails** | metrics\
-        \ that must **not** get worse (errors, support tickets, onboarding completion)\
-        \ |\r\n| **Lift** | relative difference (B \u2212 A) \xF7 A |\r\n| **95% CI**\
-        \ | range of the true difference; if it does not cross 0 \u2014 the effect\
-        \ is real |\r\n| **Rollout rule** | primary significantly better **and** no\
-        \ guardrail significantly worse |\r\n\r\n### Common traps\r\n- **Wrong denominator**\
-        \ \u2014 e.g. counting active trials as failures, or blended CAC including\
-        \ free organic users.\r\n- **Average instead of median** for time and money\
-        \ \u2014 a few outliers distort the average.\r\n- **Average of percentages**\
-        \ \u2014 weight by cohort size instead.\r\n- **Incomplete period** \u2014\
-        \ partial weeks/months look like drops.\r\n- **Correlation \u2260 causation**\
+        \ fit) | flattening curve |\n\n### Conversion & Revenue \u2014 do users pay,\
+        \ and is it enough?\n| Metric | Formula | Answers the question | Target |\n\
+        |---|---|---|---|\n| **Trial \u2192 Paid** | converted \xF7 finished trials\
+        \ (active trials excluded) | Do users see enough value in 7 days to pay? |\
+        \ \u2265 40% |\n| **MRR** | sum of monthly value of active subscriptions (annual\
+        \ \xF7 12, quarterly \xF7 3) | Is recurring revenue growing? Main health metric\
+        \ of a subscription business | growing |\n| **ARPU** | net revenue \xF7 all\
+        \ users | How much does an average user bring? Compare with CAC per signup\
+        \ | > CAC per signup |\n| **ARPPU** | net revenue \xF7 paying users | How\
+        \ much does a payer bring? Pricing decisions | \u2014 |\n| **Paying share**\
+        \ | paying users \xF7 all users (= ARPU \xF7 ARPPU) | How many users ever\
+        \ pay? | \u2014 |\n| **Refund rate** | refunds \xF7 successful payments |\
+        \ Does the paywall promise more than the product gives? | < 5% |\n\n### Experiment\
+        \ \u2014 did the change really work?\n| Term | Meaning |\n|---|---|\n| **Primary\
+        \ metric** | the one metric the change was made for; chosen *before* the test\
+        \ |\n| **Secondary metrics** | supporting metrics that explain the result\
+        \ |\n| **Guardrails** | metrics that must **not** get worse (errors, support\
+        \ tickets, onboarding completion) |\n| **Lift** | relative difference (B \u2212\
+        \ A) \xF7 A |\n| **95% CI** | range of the true difference; if it does not\
+        \ cross 0 \u2014 the effect is real |\n| **Rollout rule** | primary significantly\
+        \ better **and** no guardrail significantly worse |\n\n### Common traps\n\
+        - **Wrong denominator** \u2014 e.g. counting active trials as failures, or\
+        \ blended CAC including free organic users.\n- **Average instead of median**\
+        \ for time and money \u2014 a few outliers distort the average.\n- **Average\
+        \ of percentages** \u2014 weight by cohort size instead.\n- **Incomplete period**\
+        \ \u2014 partial weeks/months look like drops.\n- **Correlation \u2260 causation**\
         \ \u2014 only an A/B test proves a change caused the effect."
       height: 148
       width: 12
@@ -1367,21 +1373,21 @@ metadata:
       datasetUuid: b02cbc24-7438-4f9c-8683-49c28ffad26b
     type: NATIVE_FILTER
     chartsInScope:
+    - 22
     - 1
+    - 10
     - 2
     - 3
     - 8
-    - 12
-    - 10
     - 11
+    - 12
     - 19
     - 20
-    - 22
     tabsInScope:
-    - TAB-f8RfZM9MQc5tID-qQ_735
-    - TAB-DRC7vxVzGHuNiTsQkcyhK
-    - TAB-uf5h_1YB0w_rbfuOXlYcb
     - TAB-TGygUZXnj9nIjEzP3AzZ0
+    - TAB-f8RfZM9MQc5tID-qQ_735
+    - TAB-uf5h_1YB0w_rbfuOXlYcb
+    - TAB-DRC7vxVzGHuNiTsQkcyhK
   - cascadeParentIds: []
     controlValues:
       creatable: true
@@ -1420,21 +1426,21 @@ metadata:
       datasetUuid: b02cbc24-7438-4f9c-8683-49c28ffad26b
     type: NATIVE_FILTER
     chartsInScope:
+    - 22
     - 1
+    - 10
     - 2
     - 3
     - 8
-    - 12
-    - 10
     - 11
+    - 12
     - 19
     - 20
-    - 22
     tabsInScope:
-    - TAB-f8RfZM9MQc5tID-qQ_735
-    - TAB-DRC7vxVzGHuNiTsQkcyhK
-    - TAB-uf5h_1YB0w_rbfuOXlYcb
     - TAB-TGygUZXnj9nIjEzP3AzZ0
+    - TAB-f8RfZM9MQc5tID-qQ_735
+    - TAB-uf5h_1YB0w_rbfuOXlYcb
+    - TAB-DRC7vxVzGHuNiTsQkcyhK
   chart_customization_config: []
   color_scheme: ''
   refresh_frequency: 0
@@ -1446,14 +1452,9 @@ metadata:
   color_scheme_domain: []
   shared_label_colors: []
   map_label_colors:
-    arpu: '#1FA8C9'
     monthly: '#1f77b4'
     annual: '#aec7e8'
     quarterly: '#ff7f0e'
-    activation_rate: '#1FA8C9'
-    hours_to_first_value: '#1FA8C9'
-    Retention, %: '#1FA8C9'
-    New users: '#1FA8C9'
-    Returning users: '#454E7C'
+    arpu: '#1FA8C9'
 theme_uuid: null
 version: 1.0.0

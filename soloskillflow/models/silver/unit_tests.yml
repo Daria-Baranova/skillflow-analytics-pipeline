@@ -1,0 +1,26 @@
+version: 2
+
+# Unit-тести: фіксовані вхідні рядки → очікуваний результат. Реальні дані не потрібні.
+# Запуск лише unit-тестів: dbt test --select test_type:unit
+unit_tests:
+  - name: parse_amount_handles_all_formats
+    description: >
+      parse_amount перетворює текст суми на число: символ валюти, десяткова кома,
+      пробіл між тисячами, мінус, а також кома між тисячами ('1,234.56').
+      Тест написано до виправлення макроса (TDD): спершу він падав на '1,234.56'.
+    model: stg_payments
+    given:
+      - input: source('bronze', 'payments')
+        rows:
+          - {payment_id: p1, amount_raw: "$9.99"}
+          - {payment_id: p2, amount_raw: "416,25 UAH"}
+          - {payment_id: p3, amount_raw: "3 332,92 UAH"}
+          - {payment_id: p4, amount_raw: "-9.25 EUR"}
+          - {payment_id: p5, amount_raw: "1,234.56"}
+    expect:
+      rows:
+        - {payment_id: p1, amount: 9.99}
+        - {payment_id: p2, amount: 416.25}
+        - {payment_id: p3, amount: 3332.92}
+        - {payment_id: p4, amount: -9.25}
+        - {payment_id: p5, amount: 1234.56}
