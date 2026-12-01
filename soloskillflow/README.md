@@ -1,15 +1,28 @@
-Welcome to your new dbt project!
+# soloskillflow — dbt project
 
-### Using the starter project
+The dbt part of the [SkillFlow pipeline](../README.md): it turns raw `bronze` tables (loaded by dlt) into tested BI marts on PostgreSQL.
 
-Try running the following commands:
-- dbt run
-- dbt test
+| Folder | Schema | What is inside |
+|---|---|---|
+| `models/silver/` | `silver` | sources (tests + NBU freshness), 11 `stg_*` views, unit test for `parse_amount` |
+| `seeds/` | `silver` | `country_aliases`, `channel_aliases`, `channels`, `plans` |
+| `models/gold/` | `gold` | star schema: 6 dimensions + 6 facts (keys and measures only) |
+| `models/intermediate/` | `intermediate` | `int_user_first_steps` |
+| `models/marts/` | `marts` | 11 BI tables with enforced contracts, read by Superset; exposure `skillflow_product_metrics` |
+| `macros/` | — | `parse_amount`, `alias_key`, `to_local_date` / `to_local_week`, `is_real_user`, `generate_schema_name` |
+| `tests/` | — | singular tests: funnel, A/B sample ratio, acquisition reconciliation, mart completeness, refunds |
+| `docs/data_quality.md` | — | profiling report: every issue found and how it is handled |
 
+## Run
+```bash
+# profile: copy profiles.yml.example to ~/.dbt/profiles.yml and fill in the password
+dbt deps                         # dbt_utils
+dbt source freshness             # are NBU rates up to date?
+dbt build                        # seeds, models, data tests and unit test in dependency order
+dbt test --select test_type:unit # unit tests only
+dbt docs generate && dbt docs serve
+```
 
-### Resources:
-- Learn more about dbt [in the docs](https://docs.getdbt.com/docs/introduction)
-- Check out [Discourse](https://discourse.getdbt.com/) for commonly asked questions and answers
-- Join the [chat](https://community.getdbt.com/) on Slack for live discussions and support
-- Find [dbt events](https://events.getdbt.com) near you
-- Check out [the blog](https://blog.getdbt.com/) for the latest news on dbt's development and best practices
+`dbt build` needs the role `superset_reader` in Postgres: marts grant it `SELECT`, and the `on-run-end` hook grants `USAGE` on the `marts` schema.
+
+Project variables (`dbt_project.yml` → `vars`): reporting timezone, event-time tolerance, A/B z-values, calendar range and the main experiment id.

@@ -2,6 +2,7 @@ version: 2
 
 models:
   - name: stg_users
+    description: "One row per user (duplicates removed, earliest signup kept). signup_at is parsed from 3 text formats as UTC. Country and channel are normalised through seeds; unknown spellings are flagged (is_unknown_*). Test accounts are kept and flagged."
     columns:
       - name: user_id
         data_tests: [unique, not_null]
@@ -39,6 +40,7 @@ models:
               config:
                 severity: warn
   - name: stg_payments
+    description: "One row per payment (duplicates removed). amount is parsed from text by the macro parse_amount (currency symbols, decimal comma, thousands separators; covered by a unit test). Amounts stay in the original currency: USD conversion happens in gold fct_payments. Refunds are flagged by is_refund."
     columns:
       - name: payment_id
         data_tests: [unique, not_null]
@@ -71,6 +73,7 @@ models:
                 severity: warn
 
   - name: stg_subscriptions
+    description: "One row per subscription (duplicates removed). trial_status: 11 spellings normalised to active / converted / cancelled."
     columns: 
       - name: subscription_id
         data_tests: [unique, not_null]
@@ -93,6 +96,7 @@ models:
                 values: ['active', 'converted', 'cancelled'] 
 
   - name: stg_events
+    description: "One row per event_id. Duplicates removed: a known user_id is preferred, then the later copy (fixes the -3h duplicate shift). Missing user_id is recovered from session_id; event_name and platform are lower-cased; JSON properties are flattened."
     columns:
       - name: event_id
         data_tests: [unique, not_null]
@@ -114,6 +118,7 @@ models:
                          'lesson_started', 'lesson_completed', 
                          'quiz_completed']
   - name: stg_experiments
+    description: "One row per experiment and user. Group names normalised to A / B. Duplicates resolved: sdk over manual_backfill, then the earliest assigned_at, _dlt_id as a tie-breaker. Users with both groups are flagged by has_conflicting_groups and excluded from the A/B analysis downstream."
     columns:
       - name: user_id
         data_tests: [unique, not_null]
@@ -126,11 +131,13 @@ models:
         data_tests: [not_null]
 
   - name: stg_lessons
+    description: "Lesson catalogue: duration_min '20 min' to integer, is_active text to boolean."
     columns:
       - name: lesson_id
         data_tests: [unique, not_null]
   
   - name: stg_lesson_progress
+    description: "Lesson progress: completion_pct text (some with %) to integer, capped at 100; completed_at earlier than started_at is set to NULL."
     columns:
       - name: progress_id
         data_tests: [unique, not_null]
@@ -144,6 +151,7 @@ models:
                 severity: warn
   
   - name: stg_app_errors
+    description: "App errors: error_code upper-cased and trimmed. Errors of deleted users are kept (watched by a warn relationships test)."
     columns:
       - name: error_id
         data_tests: [unique, not_null]
@@ -162,6 +170,7 @@ models:
                 severity: warn
   
   - name: stg_support_tickets
+    description: "Support tickets: category lower-cased and trimmed."
     columns:
       - name: ticket_id
         data_tests: [unique, not_null]
@@ -172,6 +181,7 @@ models:
                 values: ['onboarding', 'account', 'billing', 'content', 'technical']
 
   - name: stg_marketing_spend
+    description: "Daily marketing spend by channel and country. spend_usd is parsed by parse_amount; channel and country are normalised through seeds. Unknown spellings and negative spend are flagged; negative spend is set to NULL."
     columns:
       - name: channel
         data_tests:
@@ -201,6 +211,7 @@ models:
                 field: country
   
   - name: stg_nbu_rates
+    description: "Daily NBU exchange rates (UAH per 1 USD / EUR) with typed dates. Used in gold to convert payments to USD."
     columns:
       - name: currency_code
         data_tests:
