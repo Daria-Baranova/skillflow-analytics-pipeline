@@ -38,21 +38,19 @@ params:
     operator: TEMPORAL_RANGE
     subject: signup_week
   header_font_size: 0.4
-  subtitle: "% of new users completed first lesson \xB7 edtech benchmark 20\u2013\
-    40%"
+  subtitle: "% of new users completed first lesson \xB7 target 20%+"
   subtitle_font_size: 0.15
   show_metric_name: false
-  metric_name_font_size: 0.15
   y_axis_format: ',.1f'
   time_format: smart_date
   force_timestamp_formatting: false
   conditional_formatting:
-  - column: activation_rate
-    colorScheme: colorError
+  - colorScheme: colorError
+    column: activation_rate
     operator: <
     targetValue: 20
-  - column: activation_rate
-    colorScheme: colorSuccess
+  - colorScheme: colorSuccess
+    column: activation_rate
     operator: "\u2265"
     targetValue: 20
   extra_form_data: {}
@@ -76,14 +74,14 @@ query_context: "{\"datasource\":{\"id\":1,\"type\":\"table\"},\"force\":false,\"
   :4,\"matrixify_cell_title_template\":\"\",\"metric\":\"activation_rate\",\"adhoc_filters\"\
   :[{\"clause\":\"WHERE\",\"comparator\":\"No filter\",\"expressionType\":\"SIMPLE\"\
   ,\"operator\":\"TEMPORAL_RANGE\",\"subject\":\"signup_week\"}],\"header_font_size\"\
-  :0.4,\"subtitle\":\"% of new users completed first lesson \xB7 edtech benchmark\
-  \ 20\u201340%\",\"subtitle_font_size\":0.15,\"show_metric_name\":false,\"metric_name_font_size\"\
-  :0.15,\"y_axis_format\":\",.1f\",\"time_format\":\"smart_date\",\"force_timestamp_formatting\"\
-  :false,\"conditional_formatting\":[{\"column\":\"activation_rate\",\"colorScheme\"\
-  :\"colorError\",\"operator\":\"<\",\"targetValue\":20},{\"column\":\"activation_rate\"\
-  ,\"colorScheme\":\"colorSuccess\",\"operator\":\"\u2265\",\"targetValue\":20}],\"\
-  extra_form_data\":{},\"dashboards\":[1],\"force\":false,\"result_format\":\"json\"\
-  ,\"result_type\":\"full\"},\"result_format\":\"json\",\"result_type\":\"full\"}"
+  :0.4,\"subtitle\":\"% of new users completed first lesson \xB7 target 20%+\",\"\
+  subtitle_font_size\":0.15,\"show_metric_name\":false,\"y_axis_format\":\",.1f\"\
+  ,\"time_format\":\"smart_date\",\"force_timestamp_formatting\":false,\"conditional_formatting\"\
+  :[{\"colorScheme\":\"colorError\",\"column\":\"activation_rate\",\"operator\":\"\
+  <\",\"targetValue\":20},{\"colorScheme\":\"colorSuccess\",\"column\":\"activation_rate\"\
+  ,\"operator\":\"\u2265\",\"targetValue\":20}],\"extra_form_data\":{},\"dashboards\"\
+  :[1],\"force\":false,\"result_format\":\"json\",\"result_type\":\"full\"},\"result_format\"\
+  :\"json\",\"result_type\":\"full\"}"
 cache_timeout: null
 uuid: 2b4bad93-c91c-4ed8-b819-473ad95127cf
 version: 1.0.0
