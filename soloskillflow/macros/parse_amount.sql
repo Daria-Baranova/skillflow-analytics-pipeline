@@ -4,7 +4,7 @@
    1) лишаємо цифри, кому, крапку і мінус;
    2) прибираємо роздільники тисяч: кожну кому чи крапку, після якої в рядку є ще одна;
    3) останній роздільник — десятковий, кому замінюємо на крапку.
-   Покрито unit-тестом parse_amount_handles_all_formats (models/silver/unit_tests.yml). #}
+   Покрито unit-тестом parse_amount_handles_all_formats (models/staging/unit_tests.yml). #}
 {% macro parse_amount(column) -%}
     replace(
         regexp_replace(

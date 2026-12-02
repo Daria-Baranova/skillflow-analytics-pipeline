@@ -1,5 +1,5 @@
 WITH source AS(
-    SELECT * FROM {{ source('bronze', 'nbu_rates') }}
+    SELECT * FROM {{ source('raw', 'nbu_rates') }}
 ),
 
 renamed AS (

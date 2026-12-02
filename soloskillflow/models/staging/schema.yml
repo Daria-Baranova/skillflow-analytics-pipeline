@@ -40,7 +40,7 @@ models:
               config:
                 severity: warn
   - name: stg_payments
-    description: "One row per payment (duplicates removed). amount is parsed from text by the macro parse_amount (currency symbols, decimal comma, thousands separators; covered by a unit test). Amounts stay in the original currency: USD conversion happens in gold fct_payments. Refunds are flagged by is_refund."
+    description: "One row per payment (duplicates removed). amount is parsed from text by the macro parse_amount (currency symbols, decimal comma, thousands separators; covered by a unit test). Amounts stay in the original currency: USD conversion happens in fct_payments (marts). Refunds are flagged by is_refund."
     columns:
       - name: payment_id
         data_tests: [unique, not_null]
@@ -211,7 +211,7 @@ models:
                 field: country
   
   - name: stg_nbu_rates
-    description: "Daily NBU exchange rates (UAH per 1 USD / EUR) with typed dates. Used in gold to convert payments to USD."
+    description: "Daily NBU exchange rates (UAH per 1 USD / EUR) with typed dates. Used in fct_payments (marts) to convert payments to USD."
     columns:
       - name: currency_code
         data_tests:

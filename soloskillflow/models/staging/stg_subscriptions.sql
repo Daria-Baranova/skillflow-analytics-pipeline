@@ -1,5 +1,5 @@
 WITH source AS (
-    SELECT * FROM {{ source('bronze', 'subscriptions')}}
+    SELECT * FROM {{ source('raw', 'subscriptions')}}
 ),
 
 deduplicate AS (

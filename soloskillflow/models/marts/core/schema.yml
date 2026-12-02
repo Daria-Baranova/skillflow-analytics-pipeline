@@ -111,7 +111,7 @@ models:
                 field: country
 
   - name: fct_app_errors
-    description: "Fact: one row per app error. Orphan user_ids are known (see silver tests)."
+    description: "Fact: one row per app error. Orphan user_ids are known (see staging tests)."
     columns:
       - name: error_id
         data_tests: [unique, not_null]

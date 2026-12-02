@@ -1,5 +1,5 @@
  WITH source AS (
-    SELECT * FROM {{ source('bronze', 'support_tickets') }}
+    SELECT * FROM {{ source('raw', 'support_tickets') }}
 ),
 
 cleaned AS (

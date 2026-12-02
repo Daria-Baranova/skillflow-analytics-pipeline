@@ -1,6 +1,6 @@
 WITH source AS (
     SELECT *
-    FROM {{ source('bronze', 'users') }}
+    FROM {{ source('raw', 'users') }}
 ),
 
 country_aliases AS (
@@ -11,7 +11,7 @@ channel_aliases AS (
     SELECT * FROM {{ ref('channel_aliases') }}
 ),
 
--- у bronze signup_at — сирий текст у трьох форматах, і всі три — час в UTC
+-- у raw signup_at — сирий текст у трьох форматах, і всі три — час в UTC
 parsed AS (
     SELECT
           *

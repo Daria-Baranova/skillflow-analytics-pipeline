@@ -1,9 +1,9 @@
 version: 2
 
 sources:
-  - name: bronze
+  - name: raw
     description: "Сирі дані SkillFlow: dlt вантажить їх з S3, GCS і API НБУ (ingest.py)"
-    schema: bronze
+    schema: raw
     tables:
       # ---------- S3 ----------
       - name: users

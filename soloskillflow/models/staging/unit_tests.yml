@@ -10,7 +10,7 @@ unit_tests:
       Тест написано до виправлення макроса (TDD): спершу він падав на '1,234.56'.
     model: stg_payments
     given:
-      - input: source('bronze', 'payments')
+      - input: source('raw', 'payments')
         rows:
           - {payment_id: p1, amount_raw: "$9.99"}
           - {payment_id: p2, amount_raw: "416,25 UAH"}

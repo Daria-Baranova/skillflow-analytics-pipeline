@@ -1,13 +1,13 @@
 # Data Quality Report — SkillFlow
 
-Profiling of the `bronze` tables and how each issue is handled in `silver` (dbt staging models) and later layers.
+Profiling of the `raw` tables (loaded by dlt) and how each issue is handled in `staging` (dbt `stg_*` models) and later layers.
 Principle: bad values are **flagged and monitored**, not silently dropped. Known issues have `warn`-level tests, so they stay visible on every `dbt build`.
 
-## Ingestion safeguards (bronze, dlt)
+## Ingestion safeguards (raw, dlt)
 | Safeguard | How |
 |---|---|
-| Explicit column types | `bronze_contract.py`: a type for every column. Columns with dirty values stay `text` and are parsed in silver |
-| Schema contract | `columns: freeze`, `data_type: freeze`: a new column or a value of the wrong type stops the load before anything is written. Migration procedure is documented in `bronze_contract.py` |
+| Explicit column types | `raw_contract.py`: a type for every column. Columns with dirty values stay `text` and are parsed in staging |
+| Schema contract | `columns: freeze`, `data_type: freeze`: a new column or a value of the wrong type stops the load before anything is written. Migration procedure is documented in `raw_contract.py` |
 | Lineage | `_source_file`: full path of the bucket file each row came from |
 | Idempotent loads | buckets: full refresh (`replace`); NBU rates: incremental `merge` on (currency, date) |
 | Source tests | `not_null` on the key and `_source_file` of every bucket table; NBU: unique (currency, date), accepted currencies, `not_null` rate |
@@ -21,13 +21,13 @@ Principle: bad values are **flagged and monitored**, not silently dropped. Known
 | New `status` values or spellings (today only `succeeded` / `refunded`) | 0 now (guard) | `lower(trim())`; `accepted_values` test (error); `fct_payments` keeps only `succeeded` / `refunded` |
 | Refunds stored as negative amounts | 82 | kept, flagged by `is_refund`; singular test: refund = status `refunded` = negative amount |
 
-**Test-first (TDD) for `parse_amount`.** A dbt unit test (`models/silver/unit_tests.yml`) covers all formats, including the thousands separator `'1,234.56'`. It was written before the fix and failed with `invalid input syntax for type numeric: "1.234.56"`. After the macro was fixed, the test passed, and results on all 3,529 real amounts did not change.
+**Test-first (TDD) for `parse_amount`.** A dbt unit test (`models/staging/unit_tests.yml`) covers all formats, including the thousands separator `'1,234.56'`. It was written before the fix and failed with `invalid input syntax for type numeric: "1.234.56"`. After the macro was fixed, the test passed, and results on all 3,529 real amounts did not change.
 
 ## users (S3)
 | Issue | Rows | Fix in `stg_users` |
 |---|---|---|
 | Exact duplicate rows | 150 | `row_number()` by `user_id`, earliest signup kept |
-| `signup_at` in 3 text formats, all UTC: `2026-06-06 14:28:39`, `2026-06-03T17:30:52Z`, `24/06/2026 10:55` | 36,982 / 1,553 / 1,615 | bronze column is `text` (contract); parsed explicitly with `+00`, so the session timezone cannot shift it |
+| `signup_at` in 3 text formats, all UTC: `2026-06-06 14:28:39`, `2026-06-03T17:30:52Z`, `24/06/2026 10:55` | 36,982 / 1,553 / 1,615 | raw column is `text` (contract); parsed explicitly with `+00`, so the session timezone cannot shift it |
 | `country` spellings: `UA`, `ukraine`, `Ukraine ` | ~4,000 | seed `country_aliases`; unknown spelling → `is_unknown_country` (warn test) |
 | `traffic_source` spellings, spaces in `device` | ~3,000 | seed `channel_aliases` → `is_unknown_channel` (warn test); `trim()` |
 | Test accounts | 59 | kept, flagged by `is_test_account`; excluded only in marts (macro `is_real_user`) |
