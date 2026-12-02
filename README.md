@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Daria-Baranova/skillflow-analytics-pipeline/actions/workflows/ci.yml/badge.svg)](https://github.com/Daria-Baranova/skillflow-analytics-pipeline/actions/workflows/ci.yml)
 
-End-to-end analytics project for **SkillFlow**, a subscription e-learning app. **dlt** ingests raw data from **AWS S3**, **Google Cloud Storage** and the **National Bank of Ukraine API**. **dbt** models it on **PostgreSQL** in layers: bronze → silver → gold (star schema) → marts. The data is tested, documented and shown in a self-explaining **Apache Superset** dashboard.
+End-to-end analytics project for **SkillFlow**, a subscription e-learning app. **dlt** ingests raw data from **AWS S3**, **Google Cloud Storage** and the **National Bank of Ukraine API**. **dbt** models it on **PostgreSQL** following the dbt layer convention: raw → staging → intermediate → marts (star schema + BI tables). The data is tested, documented and shown in a self-explaining **Apache Superset** dashboard.
 
 ## Business questions
 - Where do new users come from and what do they cost? (**Acquisition**)
@@ -18,17 +18,18 @@ flowchart LR
     S3[(AWS S3<br/>users, events,<br/>subscriptions,<br/>experiments,<br/>marketing_spend)] --> DLT
     GCS[(Google Cloud Storage<br/>payments, lessons,<br/>lesson_progress,<br/>app_errors,<br/>support_tickets)] --> DLT
     NBU[(NBU API<br/>USD/EUR rates)] --> DLT
-    DLT[dlt ingestion<br/>schema contract<br/>+ lineage column] --> BRONZE[bronze<br/>11 raw tables]
-    BRONZE -->|dbt| SILVER[silver<br/>11 staging views<br/>+ 4 seeds]
-    SILVER -->|dbt| GOLD[gold<br/>star schema<br/>6 dims + 6 facts]
-    SILVER -->|dbt| INT[intermediate<br/>first product steps]
-    GOLD -->|dbt| MARTS[marts<br/>11 BI tables<br/>enforced contracts]
-    INT --> MARTS
-    MARTS -->|read-only role| SS[Apache Superset<br/>7-tab dashboard]
+    DLT[dlt ingestion<br/>schema contract<br/>+ lineage column] --> RAW[raw<br/>11 source tables]
+    RAW -->|dbt| STG[staging<br/>11 views + 4 seeds]
+    STG -->|dbt| INT[intermediate<br/>first product steps]
+    STG -->|dbt| CORE
+    INT --> CORE
+    subgraph MARTS[marts]
+        CORE[core<br/>star schema<br/>6 dims + 6 facts] --> REP[reporting<br/>11 BI tables<br/>enforced contracts]
+    end
+    MARTS -->|read-only role,<br/>marts only| SS[Apache Superset<br/>7-tab dashboard]
     subgraph PostgreSQL
-        BRONZE
-        SILVER
-        GOLD
+        RAW
+        STG
         INT
         MARTS
     end
@@ -47,11 +48,13 @@ flowchart LR
 ## Data layers
 | Layer | Schema | Built by | Contents |
 |---|---|---|---|
-| **Bronze** | `bronze` | dlt | 11 raw tables, 1:1 with the source files (CSV, JSONL) and the API. Explicit column types + schema contract; `_source_file` column = which file each row came from |
-| **Silver** | `silver` | dbt (views) | 11 `stg_*` models + 4 seeds (alias dictionaries, channels, plans): deduplication, type casting, normalised categories, timezone fixes. Bad values are **flagged**, not silently dropped |
-| **Gold** | `gold` | dbt (tables) | Star schema. Dimensions: `dim_users`, `dim_date`, `dim_plans`, `dim_channels`, `dim_countries`, `dim_experiment_assignments`. Facts (keys + measures only): `fct_payments` (USD via daily NBU rates), `fct_subscriptions`, `fct_user_activity`, `fct_marketing_spend`, `fct_app_errors`, `fct_support_tickets` |
+| **Raw** | `raw` | dlt | 11 source tables, 1:1 with the files (CSV, JSONL) and the API. Explicit column types + schema contract; `_source_file` column = which file each row came from |
+| **Staging** | `staging` | dbt (views) | 11 `stg_*` models + 4 seeds (alias dictionaries, channels, plans): deduplication, type casting, normalised categories, timezone fixes. Bad values are **flagged**, not silently dropped |
 | **Intermediate** | `intermediate` | dbt (view) | `int_user_first_steps`: first time each user reached each product step |
-| **Marts** | `marts` | dbt (tables) | 11 wide tables for the dashboard (users, funnel, activity, retention, subscriptions, payments, MRR, acquisition, experiment). Enforced contracts; test accounts are excluded **only here**, by one macro (`is_real_user`) |
+| **Marts → core** | `marts` | dbt (tables) | Star schema. Dimensions: `dim_users`, `dim_date`, `dim_plans`, `dim_channels`, `dim_countries`, `dim_experiment_assignments`. Facts (keys + measures only): `fct_payments` (USD via daily NBU rates), `fct_subscriptions`, `fct_user_activity`, `fct_marketing_spend`, `fct_app_errors`, `fct_support_tickets` |
+| **Marts → reporting** | `marts` | dbt (tables) | 11 wide `mart_*` tables for the dashboard (users, funnel, activity, retention, subscriptions, payments, MRR, acquisition, experiment), built from core. Enforced contracts; test accounts are excluded **only here**, by one macro (`is_real_user`) |
+
+Layer names follow one convention, the dbt one (`staging → intermediate → marts`); dlt lands source data in `raw`. Superset reads only the `marts` schema.
 
 ## Data quality & engineering practices
 Every source table was profiled before modelling. Highlights:
@@ -63,12 +66,12 @@ Every source table was profiled before modelling. Highlights:
 - Known orphans (deleted users, missing lessons) are kept and watched by `warn`-level tests.
 
 How the pipeline protects itself:
-- **Ingestion contract.** dlt has explicit column types and a schema contract (`columns: freeze`, `data_type: freeze`). A new column or a wrong type stops the load before anything is written. The contract has a documented migration procedure (`bronze_contract.py`).
-- **Lineage.** Every bronze row has `_source_file`, the full path of the file it came from.
-- **Source checks.** `not_null` tests on bronze keys, unique (currency, date) for NBU rates, and `dbt source freshness`: warning after 3 days without new rates, error after 7.
+- **Ingestion contract.** dlt has explicit column types and a schema contract (`columns: freeze`, `data_type: freeze`). A new column or a wrong type stops the load before anything is written. The contract has a documented migration procedure (`raw_contract.py`).
+- **Lineage.** Every raw row has `_source_file`, the full path of the file it came from.
+- **Source checks.** `not_null` tests on raw keys, unique (currency, date) for NBU rates, and `dbt source freshness`: warning after 3 days without new rates, error after 7.
 - **Singular tests on business logic:** the funnel never grows, there is no sample ratio mismatch in the A/B test (χ²), the acquisition mart reconciles signups and spend with their sources, `mart_users` is complete, refunds are consistent.
 - **Test-first (TDD).** The `parse_amount` macro was extended test-first. A dbt unit test for the thousands separator (`'1,234.56'`) was written first and failed (`invalid input syntax for type numeric`). Then the macro was fixed and the test passed.
-- **Contracts on marts.** Column names and types of every BI table are enforced, so the dashboard cannot break silently.
+- **Contracts on reporting marts.** Column names and types of every BI table are enforced, so the dashboard cannot break silently.
 - **Reproducibility.** Pinned `requirements.txt`, `require-dbt-version`, example configs for secrets and the dbt profile, and CI on every push and pull request.
 
 Full report: [`soloskillflow/docs/data_quality.md`](soloskillflow/docs/data_quality.md)
@@ -109,7 +112,7 @@ pip install -r requirements.txt
 # 3. Postgres: create the read-only role used by dbt grants and Superset
 #    CREATE ROLE superset_reader LOGIN PASSWORD '<password>';
 
-# 4. Ingest to bronze (S3 + GCS full refresh, NBU rates incremental)
+# 4. Ingest to raw (S3 + GCS full refresh, NBU rates incremental)
 python ingest.py
 
 # 5. Build, test and document all dbt layers
@@ -127,16 +130,16 @@ dbt docs generate && dbt docs serve
 
 ## Project structure
 ```
-├── ingest.py                    # dlt: S3 + GCS buckets and NBU rates → bronze
-├── bronze_contract.py           # bronze column types + schema contract
+├── ingest.py                    # dlt: S3 + GCS buckets and NBU rates → raw
+├── raw_contract.py              # raw column types + schema contract
 ├── requirements.txt             # pinned Python dependencies
 ├── .dlt/                        # config.toml (no secrets) + secrets.toml.example
 ├── .github/workflows/ci.yml     # CI: install, import, dbt parse
 ├── soloskillflow/               # dbt project
-│   ├── models/silver/           # sources (tests, freshness), stg_* models, unit test
-│   ├── models/gold/             # star schema: dims + facts
+│   ├── models/staging/          # sources (tests, freshness), stg_* models, unit test
 │   ├── models/intermediate/     # int_user_first_steps
-│   ├── models/marts/            # BI marts with contracts + exposure
+│   ├── models/marts/core/       # star schema: dims + facts
+│   ├── models/marts/reporting/  # BI tables with contracts + exposure
 │   ├── seeds/                   # alias dictionaries, channels, plans
 │   ├── macros/                  # parse_amount, alias_key, local_time, is_real_user, schema names
 │   ├── tests/                   # singular tests (funnel, SRM, reconciliation, refunds)
@@ -153,5 +156,5 @@ dbt docs generate && dbt docs serve
 
 ## Security
 - Secrets live only in `.dlt/secrets.toml` and `~/.dbt/profiles.yml`, both outside Git. The repository has `*.example` templates only.
-- Superset connects with the read-only `superset_reader` role. It has `SELECT` on the `marts` tables (dbt `grants`) and `USAGE` on the `marts` schema (dbt `on-run-end` hook), and no access to bronze, silver or gold.
+- Superset connects with the read-only `superset_reader` role. It has `SELECT` on the `marts` tables (dbt `grants`) and `USAGE` on the `marts` schema (dbt `on-run-end` hook), and no access to `raw`, `staging` or `intermediate`.
 - Superset runs locally with default dev settings and is not intended for public exposure.

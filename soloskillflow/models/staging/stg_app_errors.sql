@@ -1,5 +1,5 @@
 WITH source AS (
-    SELECT * FROM {{ source('bronze', 'app_errors') }}
+    SELECT * FROM {{ source('raw', 'app_errors') }}
 ),
 
 cleaned AS (

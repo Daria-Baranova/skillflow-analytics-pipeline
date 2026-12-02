@@ -1,5 +1,5 @@
 WITH source AS (
-    SELECT * FROM {{ source('bronze', 'marketing_spend') }}
+    SELECT * FROM {{ source('raw', 'marketing_spend') }}
 ),
 
 country_aliases AS (

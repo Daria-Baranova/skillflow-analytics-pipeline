@@ -1,5 +1,5 @@
 WITH source AS (
-    SELECT * FROM {{ source('bronze', 'experiments') }}
+    SELECT * FROM {{ source('raw', 'experiments') }}
 ),
 
 -- приводимо назви груп до A / B

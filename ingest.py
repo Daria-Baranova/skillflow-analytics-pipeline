@@ -1,4 +1,4 @@
-"""Ingest сирих даних SkillFlow з бакетів S3 і GCS у bronze (Postgres).
+"""Ingest сирих даних SkillFlow з бакетів S3 і GCS у схему raw (Postgres).
 
 Запуск з кореня проєкту:  python ingest.py
 Адреси бакетів — у .dlt/config.toml, ключі доступу — у .dlt/secrets.toml.
@@ -11,7 +11,7 @@ import pandas as pd
 from dlt.sources.filesystem import filesystem
 from dlt.sources.helpers import requests  # як requests, але з повторами при збоях
 
-from bronze_contract import NBU_SCHEMA_CONTRACT, SCHEMA_CONTRACT, column_hints
+from raw_contract import NBU_SCHEMA_CONTRACT, SCHEMA_CONTRACT, column_hints
 
 # бакет → назва pipeline і таблиці з форматом файлів.
 # Назву pipeline не міняємо: за нею dlt знаходить потрібні ключі в secrets.toml.
@@ -96,7 +96,7 @@ def bucket_resources(bucket_url, tables):
 
 
 def load_bucket(source_key):
-    """Завантажує всі таблиці одного бакета в bronze (повна заміна)."""
+    """Завантажує всі таблиці одного бакета в raw (повна заміна)."""
     source = SOURCES[source_key]
     bucket_url = dlt.config[f"buckets.{source_key}"]
 
@@ -104,7 +104,7 @@ def load_bucket(source_key):
     pipeline = dlt.pipeline(
         pipeline_name=source["pipeline_name"],
         destination="postgres",
-        dataset_name="bronze",
+        dataset_name="raw",  # сирі дані, як прийшли з джерел
         progress="tqdm",
     )
     info = pipeline.run(
@@ -148,11 +148,11 @@ def nbu_rates(currencies, rate_date=dlt.sources.incremental("rate_date")):
 
 
 def load_nbu():
-    """Довантажує нові курси НБУ в bronze (merge за ключем валюта + дата)."""
+    """Довантажує нові курси НБУ в raw (merge за ключем валюта + дата)."""
     pipeline = dlt.pipeline(
         pipeline_name="nbu_ingest",
         destination="postgres",
-        dataset_name="bronze",
+        dataset_name="raw",  # сирі дані, як прийшли з джерел
     )
     rates = nbu_rates(
         dlt.config["nbu.currencies"],

@@ -26,7 +26,7 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Python modules import
-        run: python -c "import bronze_contract, ingest"
+        run: python -c "import raw_contract, ingest"
 
       - name: dbt packages and project parse
         working-directory: soloskillflow

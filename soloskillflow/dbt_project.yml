@@ -36,25 +36,26 @@ on-run-end:
 # files using the `{{ config(...) }}` macro.
 models:
   soloskillflow:
-    silver:
-      +schema: silver
+    # шари за конвенцією dbt: staging → intermediate → marts (сирі дані dlt лежать у схемі raw)
+    staging:
+      +schema: staging
       +materialized: view
-    gold:
-      +schema: gold
-      +materialized: table
     intermediate:
       +schema: intermediate
       +materialized: view
     marts:
       +schema: marts
       +materialized: table
-      +contract:
-        enforced: true
+      # Superset (роль superset_reader) читає лише схему marts
       +grants:
         select: ['superset_reader']
+      reporting:
+        # таблиці для дашборду: назви і типи колонок зафіксовані контрактом
+        +contract:
+          enforced: true
 seeds:
   soloskillflow:
-    +schema: silver   # довідники лежать поруч з очищеними даними
+    +schema: staging   # довідники лежать поруч з очищеними даними
 vars:
   reporting_tz: 'Europe/Kyiv'   # бізнес-часовий пояс: межі днів і тижнів, дата курсу НБУ
   event_time_tolerance_hours: 3   # допуск на відомий зсув часу подій (~2% подій мають −3h)
